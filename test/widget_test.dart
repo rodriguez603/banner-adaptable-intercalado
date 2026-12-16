@@ -1,30 +1,32 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:banner_adaptable_anclado/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:banner_adaptable_anclado/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('El espacio del anuncio se desplaza junto con la lista', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 440));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const BannerDemoApp());
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    final banner = find.text('Anuncio de prueba');
+    final before = find.text('Aplicaciones móviles');
+    final after = find.text('Sincronización');
+    final bannerY = tester.getTopLeft(banner).dy;
+    final afterY = tester.getTopLeft(after).dy;
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(bannerY, greaterThan(tester.getTopLeft(before).dy));
+    expect(bannerY, lessThan(afterY));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
-  });
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -160),
+    );
+    await tester.pumpAndSettle();
+
+    final distance = bannerY - tester.getTopLeft(banner).dy;
+    expect(distance, greaterThan(0));
+    expect(afterY - tester.getTopLeft(after).dy, closeTo(distance, 0.01));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 }
